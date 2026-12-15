@@ -10,7 +10,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
@@ -23,6 +23,7 @@ def generate_launch_description():
     launch_rviz = LaunchConfiguration("launch_rviz")
     with_moveit = LaunchConfiguration("with_moveit")
     dataset_mode = LaunchConfiguration("dataset_mode")
+    reset_scene = LaunchConfiguration("reset_scene")
 
     ur_control = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(ur_sim, "launch", "ur_sim_control.launch.py")),
@@ -57,13 +58,14 @@ def generate_launch_description():
         output="screen",
     )
 
-    # Only needed by the dataset generator: lets it teleport the items through Gazebo.
+    # Lets the dataset generator and the /reset_scene service teleport the items through Gazebo.
     set_pose_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
         name="set_pose_bridge",
         arguments=["/world/retail_shelf/set_pose@ros_gz_interfaces/srv/SetEntityPose"],
-        condition=IfCondition(dataset_mode),
+        condition=IfCondition(PythonExpression(
+            ["'", dataset_mode, "' == 'true' or '", reset_scene, "' == 'true'"])),
         output="screen",
     )
 
@@ -79,6 +81,8 @@ def generate_launch_description():
         DeclareLaunchArgument("with_moveit", default_value="true"),
         DeclareLaunchArgument("dataset_mode", default_value="false",
                               description="Bridge Gazebo's set_pose service for dataset generation"),
+        DeclareLaunchArgument("reset_scene", default_value="true",
+                              description="Bridge set_pose so /reset_scene can put the items back on the shelf"),
         ur_control,
         gripper_controller,
         camera_bridge,

@@ -11,6 +11,8 @@ import rclpy
 from py_trees.common import Status
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from ros_gz_interfaces.msg import Entity
+from ros_gz_interfaces.srv import SetEntityPose
 from std_srvs.srv import Trigger
 from ur5e_pick_place_interfaces.msg import Order, OrderStatus
 from ur5e_pick_place_interfaces.srv import DetectItems
@@ -20,6 +22,7 @@ from .layout import load_layout
 from .robot_interface import GripperClient, MoveItClient, wait_future
 from .scene import camera_keepout_boxes, cell_collision_boxes
 
+RESET = "__reset_scene__"  # queue marker: not an order id
 UR_JOINTS = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
              "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"]
 
@@ -121,6 +124,8 @@ class OrderExecutive(Node):
         self.status_pub = self.create_publisher(OrderStatus, "/order_status", 10)
         self.create_subscription(Order, "/order", self._on_order, 10)
         self.create_service(Trigger, "/reset_delivery_table", self._on_reset)
+        self.create_service(Trigger, "/reset_scene", self._on_reset_scene)
+        self.set_pose = self.create_client(SetEntityPose, f"/world/{self.layout['world_name']}/set_pose")
         self.get_logger().info("order_executive waiting for MoveIt, controllers and detector ...")
 
     # -- ROS callbacks (never block) ------------------------------------------------------
@@ -135,6 +140,32 @@ class OrderExecutive(Node):
         self.slots_used = 0
         res.success, res.message = True, "delivery table slots reset (clear the items in the simulator first)"
         return res
+
+    def _on_reset_scene(self, _req, res):
+        """Queued like an order, so it runs after any order already in progress."""
+        if not self.set_pose.service_is_ready():
+            res.success, res.message = False, "Gazebo set_pose bridge is not available (launch with reset_scene:=true)"
+            return res
+        self.orders.put((RESET, None))
+        res.success, res.message = True, "scene reset queued: items return to the shelf, delivery slots are freed"
+        return res
+
+    def reset_scene(self):
+        """Park the arm, put every item back on its shelf slot and free the delivery slots."""
+        self.get_logger().info("[reset] arm to scan pose, items back on the shelf")
+        self.robot.go_scan()
+        sh = self.layout["shelf"]
+        for name, it in self.layout["items"].items():
+            req = SetEntityPose.Request()
+            req.entity.name, req.entity.type = name, Entity.MODEL
+            req.pose.position.x, req.pose.position.y = float(it["xy"][0]), float(it["xy"][1])
+            req.pose.position.z = float(sh["board_tops"][it["board"]] + it["size"][2] / 2 + 0.003)
+            req.pose.orientation.w = 1.0
+            wait_future(self.set_pose.call_async(req), timeout=10.0)
+        time.sleep(1.5)  # let the items settle before the next detection
+        self.slots_used = 0
+        self._publish("reset", "DONE", message="items restored, delivery slots free")
+        self.get_logger().info("[reset] done - ready for the next order")
 
     def _publish(self, oid, state, result=None, message=""):
         s = OrderStatus()
@@ -210,7 +241,10 @@ class OrderExecutive(Node):
             except queue.Empty:
                 continue
             try:
-                self.process(oid, items)
+                if oid == RESET:
+                    self.reset_scene()
+                else:
+                    self.process(oid, items)
             except Exception as e:  # noqa: BLE001
                 self.get_logger().error(f"[{oid}] unexpected error: {e}")
                 self._publish(oid, "FAILED", message=str(e))

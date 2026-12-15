@@ -71,8 +71,10 @@ ros2 topic pub --once /order ur5e_pick_place_interfaces/msg/Order "{items: ['red
 ros2 topic echo /order_status
 ```
 Items: `red_cube`, `green_can`, `blue_box` (lower shelf), `yellow_bottle` (upper shelf).
-Picked items land on the delivery table (3 slots). After resetting the world, call
-`ros2 service call /reset_delivery_table std_srvs/srv/Trigger`.
+Picked items land on the delivery table (3 slots). To run another order without restarting the simulation, call
+`ros2 service call /reset_scene std_srvs/srv/Trigger`: the arm goes to the scan pose, every item is put back on
+its shelf slot and the slots are freed (it is queued behind a running order). `/reset_delivery_table` only frees
+the slots, for use after you reset the world yourself.
 Detections are drawn on `/perception/debug_image` (view with `rqt_image_view`).
 
 Without trained weights the detector automatically falls back to an HSV colour baseline
@@ -105,12 +107,12 @@ with a mock robot (success path and recovery), and that the MoveIt scene equals 
 ## 5. Verified behaviour
 
 Run live on Ubuntu 24.04 (WSL2, no GPU, YOLO backend): the order `['yellow_bottle','green_can','red_cube']`
-(upper and lower shelf) ends in `DONE`, all three items upright on the delivery table, in about 2 min 15 s with no
-planning retries. A second fresh run, `['blue_box','yellow_bottle']`, also ended `DONE` (about 93 s), so all four
-items have been picked and placed with the final configuration. See docs/REPORT.md section 7 for the fixes that got
-it there and what is still open (demo video, statistics over many repeat runs).
+(upper and lower shelf) ends in `DONE` with all three items on the delivery table, in 2 min 30 s to 3 min with
+no planning retries; with the final settings it finished `DONE` in 3 of 3 runs on fresh simulations, the red cube
+alone was picked 5 of 5 times, and a two-order sequence with `/reset_scene` in between finished `DONE` twice
+(small samples; see docs/REPORT.md section 7 for the numbers, the fixes that got there and the open points).
 
-Start from a freshly launched simulation for every order: placed items stay on the table, which has 3 slots.
+Placed items stay on the table, which has 3 slots: call `/reset_scene` (or restart the simulation) between orders.
 Always stop an old launch completely first (`pkill -9 -f "gz sim"`), a leftover Gazebo server makes the
 controller spawners fail with "more than one action server".
 

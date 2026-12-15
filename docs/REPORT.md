@@ -25,7 +25,7 @@ plans with MoveIt 2, grasps with a parallel-jaw gripper and places the items on 
 
 ROS interfaces (package `ur5e_pick_place_interfaces`):
 `Order{order_id, items[]}` on `/order`; `OrderStatus{order_id, state, current_item, picked[], failed[], message}`
-on `/order_status`; `DetectItems.srv{item_names[]} → {success, message, ItemPose[]}`; `Trigger /reset_delivery_table`.
+on `/order_status`; `DetectItems.srv{item_names[]} → {success, message, ItemPose[]}`; `Trigger /reset_delivery_table` (frees the slots only) and `Trigger /reset_scene` (arm to scan, items back on the shelf, slots freed).
 
 Design principles:
 
@@ -112,7 +112,7 @@ at least 0.60 m (the pick height for the upper board), sweep round the robot bas
 turns from +x to +y with the pan joint, then descend to the pre-place pose. The item only ever rotates about the
 vertical axis, so it stays upright; the arm keeps nearly the same shape and only the pan joint moves. A jump
 threshold rejects IK branch flips (a joint-space jump flung the cube out of the gripper), and the carry runs at
-0.12 velocity scaling. A failed item (not detected, unreachable, motion failure) is recorded, the
+0.07 velocity scaling. A failed item (not detected, unreachable, motion failure) is recorded, the
 gripper opened and the arm returned to scan; the order continues and ends `DONE`, `PARTIAL` or `FAILED`.
 
 ## 7. Verification status
@@ -129,13 +129,19 @@ gripper opened and the arm returned to scan; the order continues and ends `DONE`
   2 min 15 s and the log shows no planning retries and no failed step. A second fresh run with the final
   configuration, `['blue_box','yellow_bottle']`, also finished `DONE` (about 93 s). Together the two runs cover all
   four items and both shelves. Earlier runs with the colour baseline fulfilled all four items in one- and
-  two-item orders (before the carry was redesigned). The configuration was tuned over a series of runs. As a repeatability
-  check, the three-item order was then run three more times, each on a freshly started simulation, with no code
-  changes: 3 of 3 finished `DONE` with all items picked, no failed step and no planning retry (127 s, 127 s, 133 s).
-  The bottle and can stayed upright in every run (tilt measure 1.00). In one run the red cube's tilt measure dipped
-  to 0.00 while moving (0.90 and 0.94 in the others); the order still finished and I did not inspect that cube's
-  final orientation, so a cube that was turned onto a side during the carry cannot be ruled out. Three runs are a
-  small sample, not a statistical success rate.
+  two-item orders (before the carry was redesigned). The configuration was tuned over a series of runs.
+* **Repeatability.** Measured with the `/reset_scene` service (items back on the shelf, no simulator restart).
+  With the carry at 0.12 velocity scaling the three-item order finished `DONE` 3 of 3 times, but the red cube
+  alone, ordered by itself, was dropped in the carry in 4 of 8 attempts (it leaves the gripper near the end of the
+  arc, where the tool yaw finishes turning). Raising the squeeze to 12 mm made it worse (0 of 5, the cube was
+  ejected). Slowing the carry to 0.07 fixed it: the cube alone was picked and placed 5 of 5 times, and then,
+  with the final configuration, the three-item order finished `DONE` 3 of 3 times on freshly started simulations
+  (147 s, 147 s, 173 s, no failed step, no planning retry). The bottle and can stayed upright in every run (tilt
+  measure 1.00). The red cube's tilt measure dipped to about 0.0 while moving in two of those three runs: a cube
+  looks the same when turned 90 degrees, so it may have been rotated onto another face during the pick; the
+  final orientation was not inspected. A two-order sequence on one simulation
+  (`['yellow_bottle','green_can']`, `/reset_scene`, `['red_cube','blue_box']`) finished `DONE` and `DONE`.
+  These are small samples, not statistical success rates.
 * An item that is no longer on the shelf is reported as failed while the rest of the order continues.
 * Offline: all 8 unit tests pass with the final code (`pytest` in `ur5e_shelf_orchestrator`: grasp, place and transit
   geometry, and the behaviour tree against a mock robot, including the 8-waypoint carry), and
@@ -155,15 +161,16 @@ Problems found in the live runs, and what fixed them:
 | Arm swung a full half-turn before every pick | stow pose on a different IK branch (elbow flipped) than the picking poses; the solver also picked a backward pan branch | stow pose on the picking branch; pick IK seeded with the forward configuration |
 | Arm passed very close to the camera | no collision shape on the camera link, nothing keeping paths away | collision box on `camera_link`, thin keep-out slab under it, joint limits that remove wrapped branches |
 | Carry failed at 18-60 % feasibility | straight chord to the table passes near the shoulder axis; table too close to the arm; lift joint ran past a limit on the upper board | arc carry round the base, narrower and further table, shoulder lift limit -3.6 rad, wrist_1 +-4.5 rad |
-| Red cube thrown out of the gripper at the start of the carry | small item, weak grip, fast carry | squeeze 6 mm, finger effort 80 N, carry at 0.12 velocity scaling |
+| Red cube thrown out of the gripper at the start of the carry | small item, weak grip, fast carry | squeeze 6 mm, finger effort 80 N, carry slowed to 0.12 and then 0.07 velocity scaling (the cube alone was still dropped in 4 of 8 attempts at 0.12, 0 of 5 at 0.07; a 12 mm squeeze ejected it) |
+| Second order needed a restarted simulation | placed items stay on the table, nothing put them back | `/reset_scene` service: arm to scan, items teleported back to their shelf slots through Gazebo `set_pose`, slots freed |
 | `Place` hung until timeout | forearm touched the delivery table | table made narrower and moved to y = 0.76 |
 | Carry took longer than the execution timeout | slow carry, 120 s result timeout | 600 s timeout for the carry only |
 
 **Demo video:** `docs/demo_video.mp4` (screen recording of the Gazebo window during the three-item order above).
 **Not done:** the runs behind the table above were headless; only the video run had the Gazebo window open. Success is not guaranteed per attempt
 (a drop is reported as a failed item, not hidden). If a carry fails, the gripper opens where the arm is and the item
-falls; a recovery that puts it back is not implemented. Placed items stay on the table (3 slots), so each order
-needs a fresh simulation.
+falls; a recovery that puts it back is not implemented. Placed items stay on the table (3 slots) until
+`/reset_scene` is called (or the simulation is restarted).
 ## 8. Limitations and future work
 
 * Grasp is 5-DoF; estimating item yaw (e.g. `minAreaRect` on the top-face points) and rotating the gripper about
