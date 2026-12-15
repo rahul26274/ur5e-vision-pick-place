@@ -7,7 +7,7 @@ behaviour tree.
 
 **Demo video** (below, about 2 min 20 s): one order, `['yellow_bottle','green_can','red_cube']`, picked from
 both shelves and placed upright on the delivery table. A full-quality copy (37 MB, download only) is in
-[docs/demo_video.mp4](docs/demo_video.mp4). Report: [docs/REPORT.md](docs/REPORT.md).
+[docs/demo_video.mp4](docs/demo_video.mp4). Report: [docs/REPORT.pdf](docs/REPORT.pdf) ([Markdown source](docs/REPORT.md)).
 
 
 
