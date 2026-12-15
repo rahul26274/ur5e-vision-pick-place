@@ -5,9 +5,9 @@ A UR5e arm in Gazebo picks items from a retail shelf on request. An order publis
 **pick** (parallel-jaw gripper) → **place** (delivery table), orchestrated by a py_trees
 behaviour tree.
 
-**Demo video:** [docs/demo_video.mp4](docs/demo_video.mp4) (about 2 min 20 s, 37 MB): one order,
-`['yellow_bottle','green_can','red_cube']`, picked from both shelves and placed upright on the delivery table.
-Report: [docs/REPORT.md](docs/REPORT.md).
+**Demo video** (below, about 2 min 20 s): one order, `['yellow_bottle','green_can','red_cube']`, picked from
+both shelves and placed upright on the delivery table. A full-quality copy (37 MB, download only) is in
+[docs/demo_video.mp4](docs/demo_video.mp4). Report: [docs/REPORT.md](docs/REPORT.md).
 
 
 
