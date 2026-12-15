@@ -129,8 +129,13 @@ gripper opened and the arm returned to scan; the order continues and ends `DONE`
   2 min 15 s and the log shows no planning retries and no failed step. A second fresh run with the final
   configuration, `['blue_box','yellow_bottle']`, also finished `DONE` (about 93 s). Together the two runs cover all
   four items and both shelves. Earlier runs with the colour baseline fulfilled all four items in one- and
-  two-item orders (before the carry was redesigned). The configuration was tuned over a series of runs and verified
-  on these two; it has not been measured over many repetitions.
+  two-item orders (before the carry was redesigned). The configuration was tuned over a series of runs. As a repeatability
+  check, the three-item order was then run three more times, each on a freshly started simulation, with no code
+  changes: 3 of 3 finished `DONE` with all items picked, no failed step and no planning retry (127 s, 127 s, 133 s).
+  The bottle and can stayed upright in every run (tilt measure 1.00). In one run the red cube's tilt measure dipped
+  to 0.00 while moving (0.90 and 0.94 in the others); the order still finished and I did not inspect that cube's
+  final orientation, so a cube that was turned onto a side during the carry cannot be ruled out. Three runs are a
+  small sample, not a statistical success rate.
 * An item that is no longer on the shelf is reported as failed while the rest of the order continues.
 * Offline: all 8 unit tests pass with the final code (`pytest` in `ur5e_shelf_orchestrator`: grasp, place and transit
   geometry, and the behaviour tree against a mock robot, including the 8-waypoint carry), and
