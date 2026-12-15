@@ -9,6 +9,12 @@ behaviour tree.
 `['yellow_bottle','green_can','red_cube']`, picked from both shelves and placed upright on the delivery table.
 Report: [docs/REPORT.md](docs/REPORT.md).
 
+
+
+https://github.com/user-attachments/assets/ff0acdca-55c5-4e39-b909-347367b2b327
+
+
+
 Target: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, 8–16 GB RAM, no GPU required.
 
 ```
