@@ -132,9 +132,9 @@ gripper opened and the arm returned to scan; the order continues and ends `DONE`
   two-item orders (before the carry was redesigned). The configuration was tuned over a series of runs and verified
   on these two; it has not been measured over many repetitions.
 * An item that is no longer on the shelf is reported as failed while the rest of the order continues.
-* Offline: the planning tests (grasp, place, transit geometry) pass and `tools/check_geometry.py` reports every pose
-  reachable with the final layout. The behaviour-tree tests were updated for the 8-waypoint carry but not re-run
-  after that change (`py_trees` is not installed in the shell used for them).
+* Offline: all 8 unit tests pass with the final code (`pytest` in `ur5e_shelf_orchestrator`: grasp, place and transit
+  geometry, and the behaviour tree against a mock robot, including the 8-waypoint carry), and
+  `tools/check_geometry.py` reports every pose reachable with the final layout.
 
 Problems found in the live runs, and what fixed them:
 
