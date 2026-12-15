@@ -1,0 +1,46 @@
+# Single source of truth for the work cell geometry.
+# Read by: the URDF xacro (pedestal, camera), scripts/generate_world.py (Gazebo SDF),
+# the perception package (object sizes / colours) and the orchestrator
+# (MoveIt planning scene, place slots, grasp heights).
+#
+# Frame convention: `world` is the root frame. The robot is yawed by pi on its pedestal
+# so that robot "forward" (pan = 0) points along +x, towards the shelf.
+# All values are metres / radians.
+
+world_name: retail_shelf
+
+pedestal:
+  size: [0.30, 0.30, 0.40]        # robot base sits on top of this box (z = 0.40)
+
+camera:
+  xyz: [0.20, 0.0, 1.45]          # fixed RGB-D camera on an overhead boom
+  pitch: 0.995                    # rad, positive = looking down
+  width: 640
+  height: 480
+  hfov: 1.2
+  near: 0.1
+  far: 4.0
+  rate: 10
+  mast_xy: [-1.10, 0.0]           # support mast, outside the arm's swing radius (visual + collision)
+
+shelf:
+  center: [0.725, 0.0]            # x, y of shelf centre
+  size: [0.35, 0.84]              # depth (x), width (y)
+  wall_height: 0.95
+  thickness: 0.02
+  board_tops: [0.35, 0.85]        # z of the top surface of each board
+
+table:                            # delivery table the items are placed on
+  center: [0.20, 0.76]            # beside the robot on its left (+y): the carry is mostly a pan of the
+  size: [0.48, 0.24]              # shoulder joint, the tool turning with the arm (pick +x -> place +y)
+  top: 0.30
+  slots_xy: [[0.34, 0.76], [0.20, 0.76], [0.06, 0.76]]   # tool arrives from the robot side, so slots sit side by side
+  place_yaw: 1.5708               # tool yaw when placing (0 = pointing +x as when picking; pi/2 = +y)
+
+# size = [x, y, z] extent (cylinders: [diameter, diameter, height]).
+# `y` is the extent between the gripper fingers, `z` the height.
+items:
+  red_cube:      {id: 0, shape: box,      size: [0.05, 0.05, 0.05], rgb: [0.85, 0.10, 0.10], mass: 0.08, board: 0, xy: [0.72, -0.22]}
+  green_can:     {id: 1, shape: cylinder, size: [0.06, 0.06, 0.10], rgb: [0.10, 0.65, 0.15], mass: 0.10, board: 0, xy: [0.72,  0.00]}
+  blue_box:      {id: 2, shape: box,      size: [0.04, 0.05, 0.08], rgb: [0.10, 0.20, 0.85], mass: 0.08, board: 0, xy: [0.72,  0.22]}
+  yellow_bottle: {id: 3, shape: cylinder, size: [0.05, 0.05, 0.12], rgb: [0.95, 0.85, 0.10], mass: 0.08, board: 1, xy: [0.72,  0.00]}

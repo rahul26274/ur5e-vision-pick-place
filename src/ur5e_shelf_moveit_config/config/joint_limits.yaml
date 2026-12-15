@@ -1,0 +1,43 @@
+# Based on ur_moveit_config (BSD-3).
+# Acceleration limits: MoveIt needs them for time parametrization (conservative values).
+# Position limits: the UR5e allows +-2*pi on every joint, which lets IK and OMPL pick solutions
+# that wind a joint a full turn or fold the arm backwards (big, slow swings, arm flung toward
+# the camera boom). Restricting every joint to one turn removes those branches.
+
+joint_limits:
+  shoulder_pan_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.14
+    max_position: 3.14
+  shoulder_lift_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.6         # UR5e allows +-2pi; the upper-board carry needs a little past -pi
+    max_position: 0.0          # upper arm never points below the horizontal
+  elbow_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.14
+    max_position: 3.14
+  wrist_1_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -4.5
+    max_position: 4.5
+  wrist_2_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.14
+    max_position: 3.14
+  wrist_3_joint:
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -3.14
+    max_position: 3.14

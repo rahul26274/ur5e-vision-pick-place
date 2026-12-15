@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ur5e_shelf_perception</name>
+  <version>0.1.0</version>
+  <description>RGB-D perception for the UR5e shelf cell: YOLO detection, depth deprojection, dataset tools.</description>
+  <maintainer email="rahul26274@users.noreply.github.com">rahul26274</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>ros_gz_interfaces</depend>
+  <depend>ur5e_pick_place_interfaces</depend>
+  <depend>ur5e_shelf_description</depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <!-- ultralytics is installed with pip, see README -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

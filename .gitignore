@@ -1,0 +1,12 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.pt
+datasets/
+runs/
+
+# keep the trained detector weights (6 MB) in the repo
+!models/best.pt

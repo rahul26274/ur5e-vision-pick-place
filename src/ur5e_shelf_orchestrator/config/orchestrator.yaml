@@ -1,0 +1,24 @@
+order_executive:
+  ros__parameters:
+    use_sim_time: true
+    group_name: ur_manipulator
+    tcp_link: tcp
+    planning_frame: world
+    # stowed pose, out of the camera's view (must match the 'scan' state in the SRDF)
+    scan_joints: [1.2, -2.0, -2.2, -2.0, -1.6, -1.57]
+    velocity_scaling: 0.3             # OMPL moves
+    cartesian_velocity_scaling: 0.1   # approach / lift / retreat
+    carry_velocity_scaling: 0.12      # (joint-space carry, unused by the default tree)
+    carry_cartesian_scaling: 0.12     # Cartesian carry from the shelf to the table
+    transit_height: 0.60              # TCP height of the horizontal carry leg
+    transit_back: 0.08                # pull out of the shelf this much more before turning
+    planning_time: 5.0
+    grasp_approach_distance: 0.20     # pre-grasp stand-off in front of the item
+    lift_height: 0.02
+    min_tcp_clearance: 0.055
+    squeeze: 0.006                    # close this much further than the item width
+    gripper_half_gap: 0.044           # inner half gap of the open gripper
+    gripper_stroke: 0.044
+    place_approach_distance: 0.15
+    place_drop: 0.003
+    add_scene: true

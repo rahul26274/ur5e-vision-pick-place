@@ -1,0 +1,6 @@
+# Locate items on the shelf. An empty item_names list asks for every visible item.
+string[] item_names
+---
+bool success
+string message
+ur5e_pick_place_interfaces/ItemPose[] items

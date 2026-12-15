@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+<!--
+  Simple two-finger parallel-jaw gripper (RG6-class size) built from primitives.
+
+  Why not the RG6 meshes from the brief? The RG6 model is a closed four-bar linkage with
+  six mimic joints; Gazebo has no loop-closure support, so such a model drifts or explodes.
+  This gripper keeps the same function (parallel jaws, ~88 mm stroke) with two independent
+  prismatic joints that are commanded together by a JointTrajectoryController.
+
+  Frames (tool z points forward, y is the opening axis):
+    gripper_base  at tool0
+    tcp           105 mm in front of tool0, centre of the finger pads
+  Finger pads are 80 mm tall (finger_x, along tool x = world -z when picking horizontally) so
+  they hold tall items (can, bottle) by more than their centre of mass.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m/12.0*(y*y+z*z)}" ixy="0" ixz="0"
+               iyy="${m/12.0*(x*x+z*z)}" iyz="0"
+               izz="${m/12.0*(x*x+y*y)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="parallel_gripper" params="parent">
+    <xacro:property name="palm_x" value="0.050"/>
+    <xacro:property name="palm_y" value="0.160"/>
+    <xacro:property name="palm_z" value="0.065"/>
+    <xacro:property name="finger_x" value="0.080"/>
+    <xacro:property name="finger_y" value="0.012"/>
+    <xacro:property name="finger_z" value="0.060"/>
+    <xacro:property name="finger_offset" value="0.050"/>   <!-- finger link origin, open -->
+    <xacro:property name="stroke" value="0.044"/>          <!-- travel of each finger -->
+
+    <link name="gripper_base">
+      <visual>
+        <origin xyz="0 0 ${palm_z/2}"/>
+        <geometry><box size="${palm_x} ${palm_y} ${palm_z}"/></geometry>
+        <material name="gripper_grey"><color rgba="0.25 0.25 0.28 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${palm_z/2}"/>
+        <geometry><box size="${palm_x} ${palm_y} ${palm_z}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${palm_z/2}"/>
+        <mass value="0.5"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+
+    <joint name="gripper_base_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="gripper_base"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:macro name="finger" params="side y_sign axis_y">
+      <link name="gripper_${side}_finger_link">
+        <visual>
+          <origin xyz="0 0 ${finger_z/2}"/>
+          <geometry><box size="${finger_x} ${finger_y} ${finger_z}"/></geometry>
+          <material name="finger_black"><color rgba="0.05 0.05 0.05 1"/></material>
+        </visual>
+        <collision>
+          <origin xyz="0 0 ${finger_z/2}"/>
+          <geometry><box size="${finger_x} ${finger_y} ${finger_z}"/></geometry>
+        </collision>
+        <inertial>
+          <origin xyz="0 0 ${finger_z/2}"/>
+          <mass value="0.05"/>
+          <inertia ixx="${0.05/12.0*(finger_y*finger_y+finger_z*finger_z)}" ixy="0" ixz="0"
+                   iyy="${0.05/12.0*(finger_x*finger_x+finger_z*finger_z)}" iyz="0"
+                   izz="${0.05/12.0*(finger_x*finger_x+finger_y*finger_y)}"/>
+        </inertial>
+      </link>
+      <joint name="gripper_${side}_finger_joint" type="prismatic">
+        <parent link="gripper_base"/>
+        <child link="gripper_${side}_finger_link"/>
+        <origin xyz="0 ${y_sign*finger_offset} ${palm_z}"/>
+        <axis xyz="0 ${axis_y} 0"/>
+        <limit lower="0" upper="${stroke}" effort="80" velocity="0.2"/>
+        <dynamics damping="1.0"/>
+      </joint>
+      <gazebo reference="gripper_${side}_finger_link">
+        <mu1>2.0</mu1>
+        <mu2>2.0</mu2>
+        <kp>1e6</kp>
+        <kd>100</kd>
+      </gazebo>
+    </xacro:macro>
+
+    <xacro:finger side="left"  y_sign="1"  axis_y="-1"/>
+    <xacro:finger side="right" y_sign="-1" axis_y="1"/>
+
+    <link name="tcp"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="gripper_base"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0.105" rpy="0 0 0"/>
+    </joint>
+
+    <ros2_control name="gripper" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+      <joint name="gripper_left_finger_joint">
+        <command_interface name="position"/>
+        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+      <joint name="gripper_right_finger_joint">
+        <command_interface name="position"/>
+        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+</robot>

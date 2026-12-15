@@ -1,0 +1,11 @@
+item_detector:
+  ros__parameters:
+    use_sim_time: true
+    backend: auto                              # auto: YOLO if weights exist, else colour baseline
+    weights: "~/shelf_models/best.pt"          # produced by train_yolo
+    conf_threshold: 0.4
+    target_frame: world
+    rgb_topic: /camera/image
+    depth_topic: /camera/depth_image
+    info_topic: /camera/camera_info
+    frame_timeout: 5.0
