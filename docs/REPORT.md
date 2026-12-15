@@ -154,7 +154,8 @@ Problems found in the live runs, and what fixed them:
 | `Place` hung until timeout | forearm touched the delivery table | table made narrower and moved to y = 0.76 |
 | Carry took longer than the execution timeout | slow carry, 120 s result timeout | 600 s timeout for the carry only |
 
-**Not done:** the demo video has not been recorded; the runs were headless. Success is not guaranteed per attempt
+**Demo video:** `docs/demo_video.mp4` (screen recording of the Gazebo window during the three-item order above).
+**Not done:** the runs behind the table above were headless; only the video run had the Gazebo window open. Success is not guaranteed per attempt
 (a drop is reported as a failed item, not hidden). If a carry fails, the gripper opens where the arm is and the item
 falls; a recovery that puts it back is not implemented. Placed items stay on the table (3 slots), so each order
 needs a fresh simulation.
