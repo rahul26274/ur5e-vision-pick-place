@@ -44,6 +44,12 @@ Design principles:
   Boards at z = 0.35 and 0.85 m, side walls and back wall. Delivery table to the robot's left (+y), centred at
   (0.20, 0.76), 0.48 x 0.24 m, three slots side by side at y = 0.76 (x = 0.34, 0.20, 0.06). It is narrow and set
   out so that the forearm never touches it while the tool points along +y.
+* The cell is dressed as a store aisle by `generate_world.py`, with visual-only models (no collision, so physics,
+  planning and depth are unaffected): tiled floor with grout lines, four room walls with a skirting stripe, a
+  floor safety square round the robot cell, steel corner posts, kick plate and white price-tag rails on the shelf
+  (with grey tags), and outlined drop-off slots plus edge trim on the delivery table. The decor is deliberately
+  neutral (grey / white): red, green, blue and yellow appear only on the four items, so the colour baseline and
+  the YOLO detector are not distracted. The real-time factor is 1.0 with and without it.
 * Reachability and camera visibility were checked offline (`tools/check_geometry.py`): all grasp, pre-grasp and
   place poses have IK solutions, every item projects inside the image, and the line of sight to the lower board
   clears the upper board by 5–9 cm.
@@ -141,6 +147,13 @@ gripper opened and the arm returned to scan; the order continues and ends `DONE`
   looks the same when turned 90 degrees, so it may have been rotated onto another face during the pick; the
   final orientation was not inspected. A two-order sequence on one simulation
   (`['yellow_bottle','green_can']`, `/reset_scene`, `['red_cube','blue_box']`) finished `DONE` and `DONE`.
+  After the decor was added (same code, detection unchanged) nine more three-item runs on fresh simulations gave
+  eight `DONE` and one `PARTIAL` (the green can was lost in the carry); in one of the eight `DONE` runs the bottle
+  ended lying on its side on the table, which the order status does not report. The bottle and can stayed upright
+  (tilt measure >= 0.99) in the other runs. Over all twelve runs at the final carry speed that is 11 `DONE`, 1
+  `PARTIAL`, and 2 runs with a problem (one fallen item, one lost item), i.e. roughly 80-90 % clean runs, not 100 %.
+  The cube's tilt measure often reads about 0 in these runs; a cube is symmetric, so that most likely means it was
+  turned onto another face, which cannot be told apart by that measure.
   These are small samples, not statistical success rates.
 * An item that is no longer on the shelf is reported as failed while the rest of the order continues.
 * Offline: all 8 unit tests pass with the final code (`pytest` in `ur5e_shelf_orchestrator`: grasp, place and transit

@@ -108,8 +108,9 @@ with a mock robot (success path and recovery), and that the MoveIt scene equals 
 
 Run live on Ubuntu 24.04 (WSL2, no GPU, YOLO backend): the order `['yellow_bottle','green_can','red_cube']`
 (upper and lower shelf) ends in `DONE` with all three items on the delivery table, in 2 min 30 s to 3 min with
-no planning retries; with the final settings it finished `DONE` in 3 of 3 runs on fresh simulations, the red cube
-alone was picked 5 of 5 times, and a two-order sequence with `/reset_scene` in between finished `DONE` twice
+no planning retries. Over twelve runs on fresh simulations with the final settings it finished `DONE` 11 times and
+`PARTIAL` once, with one more run leaving the bottle lying down: about 5 in 6 runs are clean, not every run. The red
+cube alone was picked 5 of 5 times, and a two-order sequence with `/reset_scene` in between finished `DONE` twice
 (small samples; see docs/REPORT.md section 7 for the numbers, the fixes that got there and the open points).
 
 Placed items stay on the table, which has 3 slots: call `/reset_scene` (or restart the simulation) between orders.
